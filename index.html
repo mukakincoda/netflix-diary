@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ネットフリックス日誌</title>
+  <style>
+    :root{font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;}
+    body{max-width:980px;margin:28px auto;padding:18px;background:#f7f7fb;color:#111}
+    h1{font-size:1.6rem;margin-bottom:8px}
+    form{background:#fff;padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(20,20,50,0.06)}
+    .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+    label{display:block;font-size:0.9rem;margin-bottom:6px}
+    input[type="text"],input[type="date"],textarea{width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem}
+    textarea{min-height:80px;resize:vertical}
+    .genres{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .genre-item{display:flex;align-items:center;gap:8px}
+    .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    button{background:#0b69ff;color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    button.secondary{background:#f1f3f8;color:#111}
+    .entries{margin-top:18px}
+    table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden}
+    th,td{padding:10px;border-bottom:1px solid #eee;text-align:left;font-size:0.95rem;cursor:pointer}
+    th{background:#fafbfd}
+    .stars{display:inline-flex;gap:4px}
+    .star{cursor:pointer;font-size:1.05rem}
+    .small{font-size:0.85rem;color:#666}
+    .actions button{margin-right:6px}
+    .empty{padding:18px;background:#fff;border-radius:10px;text-align:center;color:#666}
+    #searchContainer{margin:18px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    #searchContainer input,#searchContainer select{padding:6px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem;flex:1;min-width:120px}
+    .sort-indicator{margin-left:6px;font-size:0.85rem;color:#666}
+    @media (max-width:640px){.genres{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <h1>ネットフリックス日誌</h1>
+  <p class="small">視聴した作品を記録してください。ジャンルは最大2つまで選択できます。</p>
+
+  <form id="entryForm">
+    <div class="row" style="flex-direction:row;">
+      <div style="flex:1;min-width:160px">
+        <label for="watchedDate">日付</label>
+        <input type="date" id="watchedDate" name="date" required />
+      </div>
+      <div style="flex:2;min-width:220px">
+        <label for="title">タイトル</label>
+        <input type="text" id="title" name="title" placeholder="作品名を入力" required />
+      </div>
+    </div>
+
+    <div class="row">
+      <div style="flex:1;min-width:260px">
+        <label>ジャンル（最大2つまで）</label>
+        <div class="genres" id="genresList">
+          <label class="genre-item"><input type="checkbox" value="アクション">アクション</label>
+          <label class="genre-item"><input type="checkbox" value="コメディ">コメディ</label>
+          <label class="genre-item"><input type="checkbox" value="恋愛もの">恋愛もの</label>
+          <label class="genre-item"><input type="checkbox" value="ヒューマンドラマ">ヒューマンドラマ</label>
+          <label class="genre-item"><input type="checkbox" value="ホラー">ホラー</label>
+          <label class="genre-item"><input type="checkbox" value="ミステリー">ミステリー</label>
+          <label class="genre-item"><input type="checkbox" value="サスペンス">サスペンス</label>
+          <label class="genre-item"><input type="checkbox" value="SF">SF</label>
+          <label class="genre-item"><input type="checkbox" value="ドキュメンタリー">ドキュメンタリー</label>
+          <label class="genre-item"><input type="checkbox" value="青春">青春</label>
+          <label class="genre-item"><input type="checkbox" value="音楽">音楽</label>
+          <label class="genre-item"><input type="checkbox" value="歴史">歴史</label>
+          <label class="genre-item"><input type="checkbox" value="ファンタジー">ファンタジー</label>
+          <label class="genre-item"><input type="checkbox" value="アニメ">アニメ</label>
+          <label class="genre-item"><input type="checkbox" value="その他">その他</label>
+        </div>
+        <div class="small" id="genreHint">選択済み: 0/2</div>
+      </div>
+
+      <div style="flex:1;min-width:220px">
+        <label>点数（星5つ）</label>
+        <div class="stars" id="ratingStars" aria-label="rating">
+          <span class="star" data-value="1">☆</span>
+          <span class="star" data-value="2">☆</span>
+          <span class="star" data-value="3">☆</span>
+          <span class="star" data-value="4">☆</span>
+          <span class="star" data-value="5">☆</span>
+        </div>
+        <input type="hidden" id="rating" name="rating" value="0" required />
+      </div>
+    </div>
+
+    <div class="row">
+      <div style="flex:1;width:100%">
+        <label for="impression">感想</label>
+        <textarea id="impression" name="impression" placeholder="感想を記入"></textarea>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="submit">保存</button>
+      <button type="button" class="secondary" id="clearForm">フォームをクリア</button>
+      <button type="button" class="secondary" id="exportJson">エクスポート（JSON）</button>
+      <button type="button" class="secondary" id="importJson">インポート（JSON）</button>
+      <button type="button" class="secondary" id="clearAll">すべて削除</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" />
+    </div>
+  </form>
+
+  <div id="searchContainer">
+    <input type="text" id="searchTitle" placeholder="タイトル検索" />
+  </div>
+
+  <section class="entries" id="entries"></section>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'netflix_diary_entries_v2';
+  const form = document.getElementById('entryForm');
+  const dateInput = document.getElementById('watchedDate');
+  const titleInput = document.getElementById('title');
+  const impressionInput = document.getElementById('impression');
+  const ratingInput = document.getElementById('rating');
+  const ratingStars = document.getElementById('ratingStars');
+  const genresList = document.getElementById('genresList');
+  const genreHint = document.getElementById('genreHint');
+  const entriesEl = document.getElementById('entries');
+  const searchTitle = document.getElementById('searchTitle');
+  const importFile = document.getElementById('importFile');
+  const importBtn = document.getElementById('importJson');
+
+  // 並べ替え状態
+  let currentSort = { key: null, asc: true }; // key: 'date'|'title'|'rating' または null（未指定）
+
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const dd = String(today.getDate()).padStart(2,'0');
+  dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+  function loadEntries(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    try{return raw ? JSON.parse(raw) : [];}catch(e){return [];}
+  }
+
+  function saveEntries(entries){localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));}
+
+  function escapeHtml(s){return s?s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):'';}
+
+  function updateStarDisplay(val){
+    Array.from(ratingStars.querySelectorAll('.star')).forEach(s=>{
+      s.textContent = (Number(s.dataset.value) <= val) ? '★' : '☆';
+    });
+  }
+
+  ratingStars.addEventListener('click', ev=>{
+    const t = ev.target.closest('.star');
+    if(!t) return;
+    const v = Number(t.dataset.value)||0;
+    ratingInput.value = v;
+    updateStarDisplay(v);
+  });
+
+  genresList.addEventListener('change', ()=>{
+    const checks = Array.from(genresList.querySelectorAll('input[type=checkbox]'));
+    const selected = checks.filter(c=>c.checked);
+    genreHint.textContent = `選択済み: ${selected.length}/2`;
+    if(selected.length >= 2){checks.forEach(c=>{if(!c.checked)c.disabled=true;});}
+    else{checks.forEach(c=>c.disabled=false);}
+  });
+
+  // ソート用比較
+  function compareEntries(a,b){
+    if(!currentSort.key) return 0;
+    const dir = currentSort.asc ? 1 : -1;
+    if(currentSort.key === 'date'){
+      const da = new Date(a.date), db = new Date(b.date);
+      return (da - db) * dir;
+    }
+    if(currentSort.key === 'title'){
+      return a.title.localeCompare(b.title,'ja') * dir;
+    }
+    if(currentSort.key === 'rating'){
+      return (a.rating - b.rating) * dir;
+    }
+    return 0;
+  }
+
+  // ヘッダのソート表示更新
+  function updateSortIndicators(container){
+    const ths = container.querySelectorAll('th[data-sort]');
+    ths.forEach(th=>{
+      const key = th.getAttribute('data-sort');
+      const span = th.querySelector('.sort-indicator');
+      if(!span) return;
+      if(currentSort.key === key){
+        span.textContent = currentSort.asc ? '▲' : '▼';
+      } else {
+        span.textContent = '';
+      }
+    });
+  }
+
+  function renderEntries(){
+    let entries = loadEntries();
+    const filter = searchTitle.value.trim().toLowerCase();
+    if(filter) entries = entries.filter(e=>e.title.toLowerCase().includes(filter));
+
+    if(entries.length===0){entriesEl.innerHTML='<div class="empty">まだ記録がありません。</div>';return;}
+
+    // ソート適用
+    if(currentSort.key){
+      entries = entries.slice().sort(compareEntries);
+    }
+
+    let html = '<table><thead><tr>';
+    // th に data-sort 属性を入れてクリックでソートできるようにする（インジケータ用の span も）
+    html += '<th data-sort="date">日付<span class="sort-indicator"></span></th>';
+    html += '<th data-sort="title">タイトル<span class="sort-indicator"></span></th>';
+    html += '<th>ジャンル</th>';
+    html += '<th data-sort="rating">点数<span class="sort-indicator"></span></th>';
+    html += '<th>感想</th><th>操作</th></tr></thead><tbody>';
+    entries.forEach((e,idx)=>{
+      const stars = '★'.repeat(e.rating)+'☆'.repeat(5-e.rating);
+      const genres = (e.genres||[]).join(' / ');
+      html += `<tr data-index="${idx}"><td>${e.date}</td><td>${escapeHtml(e.title)}</td><td>${escapeHtml(genres)}</td><td>${stars}</td><td>${escapeHtml(e.impression||'')}</td><td class="actions"><button data-action="edit">編集</button><button data-action="delete">削除</button></td></tr>`;
+    });
+    html += '</tbody></table>';
+    entriesEl.innerHTML = html;
+
+    // ソートインジケータ更新
+    updateSortIndicators(entriesEl);
+  }
+
+  form.addEventListener('submit', ev=>{
+    ev.preventDefault();
+    const selectedGenres = Array.from(genresList.querySelectorAll('input[type=checkbox]:checked')).map(n=>n.value);
+    if(selectedGenres.length===0){alert('ジャンルを最低1つ選んでください。');return;}
+    if(selectedGenres.length>2){alert('ジャンルは最大2つです。');return;}
+    const ratingVal = Number(ratingInput.value)||0;
+    if(ratingVal<1||ratingVal>5){alert('点数を1〜5の間で選択してください。');return;}
+    const entries = loadEntries();
+    entries.push({
+      date: dateInput.value,
+      title: titleInput.value.trim(),
+      genres: selectedGenres,
+      rating: ratingVal,
+      impression: impressionInput.value.trim()
+    });
+    saveEntries(entries);
+    clearForm();
+    renderEntries();
+  });
+
+  function clearForm(){
+    form.reset();
+    dateInput.value = `${yyyy}-${mm}-${dd}`;
+    ratingInput.value = 0;
+    updateStarDisplay(0);
+    Array.from(genresList.querySelectorAll('input[type=checkbox]')).forEach(c=>{c.checked=false;c.disabled=false;});
+    genreHint.textContent='選択済み: 0/2';
+  }
+
+  document.getElementById('clearForm').addEventListener('click', clearForm);
+  document.getElementById('clearAll').addEventListener('click', ()=>{
+    if(confirm('全ての記録を削除します。よいですか？')){
+      localStorage.removeItem(STORAGE_KEY);
+      renderEntries();
+    }
+  });
+
+  document.getElementById('exportJson').addEventListener('click', ()=>{
+    const entries = loadEntries();
+    const blob = new Blob([JSON.stringify(entries,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download='netflix_diary_entries.json'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  searchTitle.addEventListener('input', renderEntries);
+
+  // ここでテーブル内クリックを処理：
+  //  — ヘッダ（th[data-sort]）のクリックでソートトグル
+  //  — ボタンのクリックで編集/削除（既存の動作）
+  entriesEl.addEventListener('click', ev=>{
+    // まずヘッダのソートクリックを優先
+    const th = ev.target.closest('th[data-sort]');
+    if(th){
+      const key = th.getAttribute('data-sort');
+      if(currentSort.key === key){
+        currentSort.asc = !currentSort.asc;
+      } else {
+        currentSort.key = key;
+        currentSort.asc = true; // 新しいキーは最初昇順
+      }
+      renderEntries();
+      return;
+    }
+
+    // それ以外は既存のボタン処理
+    const btn = ev.target.closest('button'); if(!btn) return;
+    const tr = btn.closest('tr'); if(!tr) return;
+    const idx = Number(tr.dataset.index);
+    let entries = loadEntries();
+    if(btn.dataset.action==='delete'){if(!confirm('この記録を削除してよいですか？'))return; entries.splice(idx,1); saveEntries(entries); renderEntries(); return;}
+    if(btn.dataset.action==='edit'){const e = entries[idx]; if(!e) return; entries.splice(idx,1); saveEntries(entries); renderEntries();
+      dateInput.value = e.date; titleInput.value = e.title; impressionInput.value = e.impression||''; ratingInput.value = e.rating||0; updateStarDisplay(e.rating||0);
+      Array.from(genresList.querySelectorAll('input[type=checkbox]')).forEach(c=>{c.checked=e.genres.includes(c.value);});
+      genresList.dispatchEvent(new Event('change'));
+      window.scrollTo({top:0,behavior:'smooth'});
+      return;
+    }
+  });
+
+  // -----------------------
+  // JSON インポート機能
+  importBtn.addEventListener('click', ()=>{ importFile.click(); });
+
+  importFile.addEventListener('change', ev=>{
+    const file = ev.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        const imported = JSON.parse(e.target.result);
+        if(!Array.isArray(imported)) throw new Error('不正なJSON形式');
+        let entries = loadEntries();
+        let added = 0;
+        imported.forEach(item=>{
+          const exists = entries.some(e=>e.date===item.date && e.title===item.title);
+          if(!exists){
+            entries.push({
+              date: item.date,
+              title: item.title,
+              genres: item.genres||[],
+              rating: item.rating||0,
+              impression: item.impression||''
+            });
+            added++;
+          }
+        });
+        if(added>0){saveEntries(entries); renderEntries(); alert(`${added}件インポートしました。`);}
+        else{alert('新規に追加されるエントリはありませんでした。')}
+      }catch(err){alert('JSONの読み込みに失敗しました: '+err.message);}
+      importFile.value='';
+    };
+    reader.readAsText(file);
+  });
+
+  renderEntries();
+})();
+</script>
+</body>
+</html>
